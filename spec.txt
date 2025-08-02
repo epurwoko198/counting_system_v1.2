@@ -1,0 +1,17 @@
+Core Functionality:
+
+Vehicle detection (car/motorcycle) with license plate recognition and storage
+Person detection with in/out tracking, gender classification, and ID counting
+Multi-threaded real-time monitoring
+MySQL database integration
+Daily email reports sent at 23:59:59
+Daily logs saved in 3 formats (CSV, Excel, PDF)
+Flask dashboard with login and CRUD operations
+Cross-platform support (Windows and Raspberry Pi)
+Technical Requirements:
+
+YOLOv8 for person/vehicle detection
+Caffe for gender & age classification
+EasyOCR for license plate recognition
+DeepSort for object tracking
+Specific folder structure with organized modules

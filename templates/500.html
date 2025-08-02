@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+
+{% block title %}Server Error - Velodrome Monitoring System{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-6 text-center">
+            <div class="error-state">
+                <i class="fas fa-exclamation-triangle"></i>
+                <h1 class="display-1 text-danger">500</h1>
+                <h2 class="mb-4">Internal Server Error</h2>
+                <p class="lead mb-4">
+                    Something went wrong on our end. The monitoring system encountered an unexpected error.
+                </p>
+                
+                <!-- Action Buttons -->
+                <div class="mb-4">
+                    <button onclick="window.location.reload()" class="btn btn-primary me-2">
+                        <i class="fas fa-redo"></i> Try Again
+                    </button>
+                    <a href="{{ url_for('index') }}" class="btn btn-outline-primary">
+                        <i class="fas fa-home"></i> Go Home
+                    </a>
+                </div>
+                
+                <!-- Troubleshooting Information -->
+                <div class="card bg-dark">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <i class="fas fa-tools"></i> Troubleshooting
+                        </h5>
+                        <div class="text-start">
+                            <p class="mb-3">This error might be caused by:</p>
+                            <ul class="list-unstyled">
+                                <li class="mb-2">
+                                    <i class="fas fa-database text-warning"></i>
+                                    <strong>Database Connection Issues</strong><br>
+                                    <small class="text-muted">The system cannot connect to the MySQL database</small>
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-camera text-warning"></i>
+                                    <strong>Camera Stream Problems</strong><br>
+                                    <small class="text-muted">Issues with camera initialization or processing</small>
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-brain text-warning"></i>
+                                    <strong>AI Model Loading Errors</strong><br>
+                                    <small class="text-muted">Detection models failed to load or initialize</small>
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-cog text-warning"></i>
+                                    <strong>System Configuration</strong><br>
+                                    <small class="text-muted">Missing environment variables or configuration issues</small>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- System Status -->
+                <div class="card bg-dark mt-3">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <i class="fas fa-heartbeat"></i> System Status Check
+                        </h5>
+                        <div class="row text-start">
+                            <div class="col-md-6">
+                                <div class="mb-2">
+                                    <i class="fas fa-server"></i> Web Server
+                                    <span class="badge bg-success float-end">Running</span>
+                                </div>
+                                <div class="mb-2">
+                                    <i class="fas fa-database"></i> Database
+                                    <span class="badge bg-warning float-end" id="dbStatus">Checking...</span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-2">
+                                    <i class="fas fa-camera"></i> Camera Stream
+                                    <span class="badge bg-warning float-end" id="cameraStatus">Checking...</span>
+                                </div>
+                                <div class="mb-2">
+                                    <i class="fas fa-brain"></i> AI Models
+                                    <span class="badge bg-warning float-end" id="aiStatus">Checking...</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Contact Information -->
+                <div class="mt-4">
+                    <p class="text-muted">
+                        If the problem persists, please contact the system administrator.<br>
+                        <small>Error occurred at: {{ moment().format('YYYY-MM-DD HH:mm:ss') if moment else 'Unknown time' }}</small>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Simulate system status checks
+    setTimeout(function() {
+        // These would be real API calls in production
+        document.getElementById('dbStatus').textContent = 'Error';
+        document.getElementById('dbStatus').className = 'badge bg-danger float-end';
+        
+        document.getElementById('cameraStatus').textContent = 'Unknown';
+        document.getElementById('cameraStatus').className = 'badge bg-secondary float-end';
+        
+        document.getElementById('aiStatus').textContent = 'Not Loaded';
+        document.getElementById('aiStatus').className = 'badge bg-danger float-end';
+    }, 2000);
+    
+    // Auto-refresh option
+    let autoRefresh = false;
+    const refreshBtn = document.querySelector('button[onclick*="reload"]');
+    
+    // Add auto-refresh toggle
+    const autoRefreshBtn = document.createElement('button');
+    autoRefreshBtn.className = 'btn btn-outline-secondary ms-2';
+    autoRefreshBtn.innerHTML = '<i class="fas fa-clock"></i> Auto Refresh';
+    autoRefreshBtn.onclick = function() {
+        autoRefresh = !autoRefresh;
+        if (autoRefresh) {
+            this.innerHTML = '<i class="fas fa-clock"></i> Auto Refresh (ON)';
+            this.classList.add('active');
+            startAutoRefresh();
+        } else {
+            this.innerHTML = '<i class="fas fa-clock"></i> Auto Refresh';
+            this.classList.remove('active');
+            stopAutoRefresh();
+        }
+    };
+    
+    refreshBtn.parentNode.appendChild(autoRefreshBtn);
+    
+    let refreshInterval;
+    
+    function startAutoRefresh() {
+        refreshInterval = setInterval(function() {
+            window.location.reload();
+        }, 30000); // Refresh every 30 seconds
+    }
+    
+    function stopAutoRefresh() {
+        if (refreshInterval) {
+            clearInterval(refreshInterval);
+        }
+    }
+    
+    // Add error reporting functionality
+    const reportBtn = document.createElement('a');
+    reportBtn.href = 'mailto:admin@velodrome.com?subject=Server Error Report&body=Server error occurred at: ' + 
+                     encodeURIComponent(window.location.href) + '%0A%0ATime: ' + 
+                     encodeURIComponent(new Date().toISOString());
+    reportBtn.className = 'btn btn-outline-info mt-3';
+    reportBtn.innerHTML = '<i class="fas fa-envelope"></i> Report Error';
+    
+    document.querySelector('.error-state').appendChild(reportBtn);
+});
+
+// Log client-side error information
+console.error('500 Internal Server Error occurred');
+console.log('URL:', window.location.href);
+console.log('User Agent:', navigator.userAgent);
+console.log('Timestamp:', new Date().toISOString());
+</script>
+{% endblock %}

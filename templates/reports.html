@@ -1,0 +1,358 @@
+{% extends "base.html" %}
+
+{% block title %}Reports - Velodrome Monitoring System{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <!-- Reports Header -->
+    <div class="row mb-4">
+        <div class="col-lg-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h3 mb-1">
+                        <i class="fas fa-chart-bar text-primary"></i> 
+                        Detection Reports
+                    </h1>
+                    <p class="text-muted mb-0">Detailed detection analytics and data export</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="row mb-4">
+        <div class="col-lg-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-filter"></i> Filter Reports
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="GET" id="filterForm" class="row g-3">
+                        <div class="col-md-4">
+                            <label for="start_date" class="form-label">Start Date</label>
+                            <input type="date" class="form-control" id="start_date" name="start_date" 
+                                   value="{{ start_date }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="end_date" class="form-label">End Date</label>
+                            <input type="date" class="form-control" id="end_date" name="end_date" 
+                                   value="{{ end_date }}">
+                        </div>
+                        <div class="col-md-4 d-flex align-items-end">
+                            <div class="btn-group w-100">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-search"></i> Filter
+                                </button>
+                                <a href="{{ url_for('export_csv', start_date=start_date, end_date=end_date) }}" 
+                                   class="btn btn-success" target="_blank">
+                                    <i class="fas fa-download"></i> Export CSV
+                                </a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Statistics -->
+    {% if detections %}
+    <div class="row g-4 mb-4">
+        {% set person_count = detections | selectattr('detection_type', 'equalto', 'person') | list | length %}
+        {% set vehicle_count = detections | rejectattr('detection_type', 'equalto', 'person') | list | length %}
+        {% set persons_in = detections | selectattr('direction', 'equalto', 'in') | list | length %}
+        {% set persons_out = detections | selectattr('direction', 'equalto', 'out') | list | length %}
+        {% set male_count = detections | selectattr('gender', 'equalto', 'male') | list | length %}
+        {% set female_count = detections | selectattr('gender', 'equalto', 'female') | list | length %}
+        {% set car_count = detections | selectattr('vehicle_type', 'equalto', 'car') | list | length %}
+        {% set motorcycle_count = detections | selectattr('vehicle_type', 'equalto', 'motorcycle') | list | length %}
+        {% set plates_detected = detections | selectattr('license_plate') | list | length %}
+
+        <div class="col-md-6 col-lg-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body text-center">
+                    <i class="fas fa-list fa-2x mb-2"></i>
+                    <h4>{{ detections | length }}</h4>
+                    <p class="mb-0">Total Detections</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6 col-lg-3">
+            <div class="card bg-info text-white">
+                <div class="card-body text-center">
+                    <i class="fas fa-users fa-2x mb-2"></i>
+                    <h4>{{ person_count }}</h4>
+                    <p class="mb-0">Persons</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6 col-lg-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body text-center">
+                    <i class="fas fa-car fa-2x mb-2"></i>
+                    <h4>{{ vehicle_count }}</h4>
+                    <p class="mb-0">Vehicles</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6 col-lg-3">
+            <div class="card bg-success text-white">
+                <div class="card-body text-center">
+                    <i class="fas fa-id-card fa-2x mb-2"></i>
+                    <h4>{{ plates_detected }}</h4>
+                    <p class="mb-0">License Plates</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detailed Statistics -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-chart-pie"></i> Person Analytics
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-6">
+                            <div class="text-center p-3 border rounded">
+                                <h4 class="text-success">{{ persons_in }}</h4>
+                                <p class="mb-0">Persons In</p>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-center p-3 border rounded">
+                                <h4 class="text-danger">{{ persons_out }}</h4>
+                                <p class="mb-0">Persons Out</p>
+                            </div>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="row">
+                        <div class="col-4">
+                            <div class="text-center p-2 border rounded">
+                                <h5 class="text-primary">{{ male_count }}</h5>
+                                <small>Males</small>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="text-center p-2 border rounded">
+                                <h5 class="text-info">{{ female_count }}</h5>
+                                <small>Females</small>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="text-center p-2 border rounded">
+                                <h5 class="text-secondary">{{ person_count - male_count - female_count }}</h5>
+                                <small>Unknown</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-chart-bar"></i> Vehicle Analytics
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-6">
+                            <div class="text-center p-3 border rounded">
+                                <h4 class="text-success">{{ car_count }}</h4>
+                                <p class="mb-0">Cars</p>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-center p-3 border rounded">
+                                <h4 class="text-primary">{{ motorcycle_count }}</h4>
+                                <p class="mb-0">Motorcycles</p>
+                            </div>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="text-center">
+                        <h5>License Plates Detected</h5>
+                        <div class="progress" style="height: 25px;">
+                            <div class="progress-bar bg-success" role="progressbar" 
+                                 style="width: {{ (plates_detected / vehicle_count * 100) if vehicle_count > 0 else 0 }}%">
+                                {{ plates_detected }} / {{ vehicle_count }}
+                            </div>
+                        </div>
+                        <small class="text-muted">
+                            {{ "%.1f" | format((plates_detected / vehicle_count * 100) if vehicle_count > 0 else 0) }}% detection rate
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Detection Data Table -->
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-table"></i> Detection Details
+                    </h5>
+                    <div>
+                        <span class="badge bg-secondary">
+                            {{ detections | length }} records
+                        </span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    {% if detections %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Timestamp</th>
+                                    <th>Camera</th>
+                                    <th>Type</th>
+                                    <th>Confidence</th>
+                                    <th>Details</th>
+                                    <th>Additional Info</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for detection in detections %}
+                                <tr>
+                                    <td>
+                                        <small>{{ detection.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</small>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-secondary">{{ detection.camera_id }}</span>
+                                    </td>
+                                    <td>
+                                        <span class="detection-status {{ detection.detection_type }}"></span>
+                                        {{ detection.detection_type.title() }}
+                                    </td>
+                                    <td>
+                                        {% if detection.confidence %}
+                                        <div class="progress" style="width: 60px; height: 20px;">
+                                            <div class="progress-bar" role="progressbar" 
+                                                 style="width: {{ detection.confidence * 100 }}%">
+                                            </div>
+                                        </div>
+                                        <small>{{ "%.1f" | format(detection.confidence * 100) }}%</small>
+                                        {% else %}
+                                        <span class="text-muted">N/A</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if detection.detection_type == 'person' %}
+                                            {% if detection.gender %}
+                                                <span class="badge bg-secondary gender-{{ detection.gender }}">{{ detection.gender }}</span>
+                                            {% endif %}
+                                            {% if detection.direction %}
+                                                <span class="badge direction-{{ detection.direction }}">{{ detection.direction }}</span>
+                                            {% endif %}
+                                            {% if detection.age_range %}
+                                                <span class="badge bg-info">{{ detection.age_range }}</span>
+                                            {% endif %}
+                                        {% elif detection.vehicle_type %}
+                                            <span class="badge bg-primary">{{ detection.vehicle_type }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if detection.license_plate %}
+                                            <span class="badge bg-success">{{ detection.license_plate }}</span>
+                                        {% elif detection.person_id %}
+                                            <small class="text-muted">ID: {{ detection.person_id[:8] }}</small>
+                                        {% else %}
+                                            <span class="text-muted">-</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Pagination would go here if needed -->
+                    {% if detections | length > 50 %}
+                    <div class="mt-3 text-center">
+                        <p class="text-muted">
+                            Showing latest {{ detections | length }} detections. 
+                            Use date filters to view specific time periods.
+                        </p>
+                    </div>
+                    {% endif %}
+                    
+                    {% else %}
+                    <div class="empty-state">
+                        <i class="fas fa-search"></i>
+                        <h5>No Detection Data</h5>
+                        <p class="text-muted">
+                            No detections found for the selected date range.<br>
+                            Try adjusting your filters or check if the monitoring system is active.
+                        </p>
+                        <a href="{{ url_for('dashboard') }}" class="btn btn-primary">
+                            <i class="fas fa-tachometer-alt"></i> Go to Dashboard
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Auto-set end date when start date changes
+    const startDate = document.getElementById('start_date');
+    const endDate = document.getElementById('end_date');
+    
+    if (startDate && endDate) {
+        startDate.addEventListener('change', function() {
+            if (startDate.value && !endDate.value) {
+                endDate.value = startDate.value;
+            }
+        });
+    }
+    
+    // Add confirmation for large exports
+    const exportBtn = document.querySelector('a[href*="export_csv"]');
+    if (exportBtn) {
+        exportBtn.addEventListener('click', function(e) {
+            const detectionCount = {{ detections | length }};
+            if (detectionCount > 1000) {
+                if (!confirm(`This will export ${detectionCount} records. Continue?`)) {
+                    e.preventDefault();
+                }
+            }
+        });
+    }
+    
+    // Highlight current date range in header
+    const today = new Date().toISOString().split('T')[0];
+    const currentStartDate = '{{ start_date }}';
+    const currentEndDate = '{{ end_date }}';
+    
+    if (currentStartDate === today && currentEndDate === today) {
+        document.querySelector('h1').innerHTML += ' <span class="badge bg-success">Today</span>';
+    } else if (currentStartDate && currentEndDate) {
+        document.querySelector('h1').innerHTML += 
+            ` <span class="badge bg-info">${currentStartDate} to ${currentEndDate}</span>`;
+    }
+});
+</script>
+{% endblock %}

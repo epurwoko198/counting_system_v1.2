@@ -1,0 +1,293 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Velodrome Monitoring System{% endblock %}
+
+{% block body_class %}dashboard-page{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <!-- Dashboard Header -->
+    <div class="row mb-4">
+        <div class="col-lg-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h3 mb-1">
+                        <i class="fas fa-tachometer-alt text-primary"></i> 
+                        Monitoring Dashboard
+                    </h1>
+                    <p class="text-muted mb-0">Real-time detection and analytics</p>
+                </div>
+                <div>
+                    <button class="btn btn-outline-primary" id="refreshData">
+                        <i class="fas fa-sync-alt"></i> Refresh
+                    </button>
+                    <button class="btn btn-outline-secondary" id="exportData">
+                        <i class="fas fa-download"></i> Export
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-6 col-xl-3">
+            <div class="card stat-card bg-primary text-white h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <div class="stat-number" id="totalPersons">{{ stats.persons }}</div>
+                            <div class="stat-label">Persons Today</div>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-users fa-2x opacity-75"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6 col-xl-3">
+            <div class="card stat-card bg-success text-white h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <div class="stat-number" id="totalVehicles">{{ stats.vehicles }}</div>
+                            <div class="stat-label">Vehicles Today</div>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-car fa-2x opacity-75"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6 col-xl-3">
+            <div class="card stat-card bg-info text-white h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <div class="stat-number" id="personsIn">{{ stats.persons_in }}</div>
+                            <div class="stat-label">Persons In</div>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-sign-in-alt fa-2x opacity-75"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6 col-xl-3">
+            <div class="card stat-card bg-warning text-white h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <div class="stat-number" id="personsOut">{{ stats.persons_out }}</div>
+                            <div class="stat-label">Persons Out</div>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-sign-out-alt fa-2x opacity-75"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts and Analytics -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-8">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-chart-line"></i> Daily Trends
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="dailyStatsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-chart-pie"></i> Detection Types
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="detectionTypeChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Activity and Details -->
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-history"></i> Recent Detections
+                    </h5>
+                    <span class="live-indicator">Live Updates</span>
+                </div>
+                <div class="card-body">
+                    <div id="detectionTimeline" class="detection-timeline">
+                        {% if recent_detections %}
+                            {% for detection in recent_detections %}
+                            <div class="timeline-item {{ detection.detection_type }}">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <h6 class="mb-1">
+                                            <span class="detection-status {{ detection.detection_type }}"></span>
+                                            {{ detection.detection_type.title() }} Detection
+                                        </h6>
+                                        <small class="text-muted">Camera: {{ detection.camera_id }}</small>
+                                        <div class="mt-1">
+                                            {% if detection.detection_type == 'person' %}
+                                                {% if detection.gender %}
+                                                    <span class="badge bg-secondary gender-{{ detection.gender }}">{{ detection.gender }}</span>
+                                                {% endif %}
+                                                {% if detection.direction %}
+                                                    <span class="badge direction-{{ detection.direction }}">{{ detection.direction }}</span>
+                                                {% endif %}
+                                            {% elif detection.vehicle_type %}
+                                                <span class="badge bg-primary">{{ detection.vehicle_type }}</span>
+                                                {% if detection.license_plate %}
+                                                    <span class="badge bg-success">{{ detection.license_plate }}</span>
+                                                {% endif %}
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    <small class="text-muted">{{ detection.timestamp.strftime('%H:%M:%S') }}</small>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="empty-state">
+                                <i class="fas fa-search"></i>
+                                <h5>No Recent Detections</h5>
+                                <p class="text-muted">Waiting for detection events...</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-info-circle"></i> System Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <h6>Camera Status</h6>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span>Camera 01</span>
+                            <span class="badge bg-success">Active</span>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <h6>Detection Models</h6>
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <small>YOLO Object Detection</small>
+                            <span class="badge bg-success">Loaded</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <small>Gender/Age Classification</small>
+                            <span class="badge bg-success">Ready</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <small>License Plate Recognition</small>
+                            <span class="badge bg-success">Active</span>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <h6>Database</h6>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span>Connection Status</span>
+                            <span class="badge bg-success">Connected</span>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <h6>Today's Summary</h6>
+                        <div class="row text-center">
+                            <div class="col-6">
+                                <div class="border rounded p-2 mb-2">
+                                    <small class="text-muted d-block">Cars</small>
+                                    <strong>{{ stats.cars }}</strong>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="border rounded p-2 mb-2">
+                                    <small class="text-muted d-block">Motorcycles</small>
+                                    <strong>{{ stats.motorcycles }}</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Export Modal -->
+<div class="modal fade" id="exportModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Export Data</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="exportForm">
+                    <div class="mb-3">
+                        <label for="startDate" class="form-label">Start Date</label>
+                        <input type="date" class="form-control" id="startDate" value="{{ moment().format('YYYY-MM-DD') if moment else '2025-01-01' }}">
+                    </div>
+                    <div class="mb-3">
+                        <label for="endDate" class="form-label">End Date</label>
+                        <input type="date" class="form-control" id="endDate" value="{{ moment().format('YYYY-MM-DD') if moment else '2025-12-31' }}">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="window.velodromeDashboard.exportData()">
+                    <i class="fas fa-download"></i> Export CSV
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Override export button to show modal
+document.addEventListener('DOMContentLoaded', function() {
+    const exportBtn = document.getElementById('exportData');
+    if (exportBtn) {
+        exportBtn.addEventListener('click', function() {
+            const modal = new bootstrap.Modal(document.getElementById('exportModal'));
+            modal.show();
+        });
+    }
+});
+</script>
+{% endblock %}
